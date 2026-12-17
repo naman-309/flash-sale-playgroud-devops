@@ -29,6 +29,19 @@ services:
     ports:
       - "6379:6379"
 
+  service-a:
+    build: ./service-a
+    container_name: flashsale-service-a
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+      DATABASE_URL: postgresql://postgres:password@product_db:5432/product_db
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - product_db
+      - redis
+
 volumes:
   product_db_data:
   order_db_data:
