@@ -42,6 +42,19 @@ services:
       - product_db
       - redis
 
+  service-b:
+    build: ./service-b
+    container_name: flashsale-service-b
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgresql://postgres:password@order_db:5432/order_db
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - order_db
+      - redis
+
 volumes:
   product_db_data:
   order_db_data:
