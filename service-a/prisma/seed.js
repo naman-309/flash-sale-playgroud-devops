@@ -1,10 +1,12 @@
-const { PrismaClient } = require("@prisma/client");
+import { PrismaClient } from "@prisma/client";
+
+
 const prisma = new PrismaClient();
+
 
 async function main() {
     const count = await prisma.product.count();
 
-    // Agar DB mein pehle se products hain, dobara duplicate mat daalo
     if (count > 0) {
         console.log("Products already exist, skipping seed.");
         return;
