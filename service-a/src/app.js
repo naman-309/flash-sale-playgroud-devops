@@ -1,0 +1,30 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import os from "os";
+import productRoutes from "./routes/product.routes.js";
+
+const app = express();
+
+// Global middlewares
+app.use(helmet());
+app.use(cors());
+app.use(morgan("dev"));
+app.use(express.json());
+
+// Har response pe container ID header
+app.use((req, res, next) => {
+    res.setHeader("X-Instance-ID", os.hostname());
+    next();
+});
+
+// Health check
+app.get("/health", (req, res) => {
+    res.json({ service: "service-a", status: "ok", instance: os.hostname() });
+});
+
+// Routes
+app.use("/api/products", productRoutes);
+
+export default app;
