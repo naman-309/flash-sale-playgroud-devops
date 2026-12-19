@@ -1,7 +1,7 @@
 import os from "os";
-import prisma from "../config/prisma.js";
+// import prisma from "../config/prisma.js";
 import { redis } from "../config/redis.js";
-
+import prisma from "../config/prisma.js";
 export const PRODUCTS_CACHE_KEY = "products:all";
 export const getProducts = async (req, res) => {
     try {
