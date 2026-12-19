@@ -3,13 +3,12 @@ import { z } from "zod";
 import prisma from "../config/prisma.js";
 import { redis } from "../config/redis.js";
 
+// Ab Zod sirf productId check karega — userId token se aayega!
 const createOrderSchema = z.object({
-    userId: z.number().int().positive(),
     productId: z.number().int().positive(),
 });
 
 export const createOrder = async (req, res) => {
-    // 1. Zod se input validate karo
     const parsed = createOrderSchema.safeParse(req.body);
     if (!parsed.success) {
         return res.status(400).json({
@@ -19,15 +18,13 @@ export const createOrder = async (req, res) => {
     }
 
     try {
-        // 2. order_db mein save karo
         const order = await prisma.order.create({
             data: {
-                userId: parsed.data.userId,
+                userId: req.user.userId, // Verified JWT se aaya!
                 productId: parsed.data.productId,
             },
         });
 
-        // 3. Redis Pub/Sub pe event publish karo
         const eventPayload = {
             orderId: order.id,
             userId: order.userId,
@@ -49,7 +46,9 @@ export const createOrder = async (req, res) => {
 
 export const getOrders = async (req, res) => {
     try {
+        // Sirf logged-in user ke apne orders dikhao
         const orders = await prisma.order.findMany({
+            where: { userId: req.user.userId },
             orderBy: { createdAt: "desc" },
         });
         return res.json({
