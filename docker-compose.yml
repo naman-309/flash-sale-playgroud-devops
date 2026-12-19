@@ -34,10 +34,17 @@ services:
     container_name: flashsale-service-a
     ports:
       - "4001:4001"
+    env_file:
+      - .env
     environment:
       PORT: 4001
       DATABASE_URL: postgresql://postgres:password@product_db:5432/product_db
       REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
     depends_on:
       - product_db
       - redis
@@ -47,6 +54,8 @@ services:
     container_name: flashsale-service-b
     ports:
       - "4002:4002"
+    env_file:
+      - .env
     environment:
       PORT: 4002
       DATABASE_URL: postgresql://postgres:password@order_db:5432/order_db
