@@ -24,46 +24,72 @@ export default function App() {
     }, []);
 
     const loadProducts = async () => {
-        const start = performance.now();
-        const res = await fetch(`${API_URL}/api/products`);
-        const ms = (performance.now() - start).toFixed(1);
-        const json = await res.json();
-        const cacheHeader = res.headers.get("X-Cache") || "N/A";
-        const instanceHeader = res.headers.get("X-Instance-ID") || json.instance;
-        setProducts(json.data || []);
-        setCacheInfo(`Cache: ${cacheHeader} | Response: ${ms} ms | Instance: ${instanceHeader}`);
+        try {
+            const start = performance.now();
+            const res = await fetch(`${API_URL}/api/products`);
+            const ms = (performance.now() - start).toFixed(1);
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                setCacheInfo(`Failed to load products (${res.status}): ${errBody.error || res.statusText}`);
+                return;
+            }
+            const json = await res.json();
+            const cacheHeader = res.headers.get("X-Cache") || "N/A";
+            const instanceHeader = res.headers.get("X-Instance-ID") || json.instance;
+            setProducts(json.data || []);
+            setCacheInfo(`Cache: ${cacheHeader} | Response: ${ms} ms | Instance: ${instanceHeader}`);
+        } catch (err) {
+            setCacheInfo(`Failed to reach product API: ${err.message}`);
+        }
     };
 
     const buyProduct = async (productId) => {
         setOrderStatus("Placing order...");
-        const res = await fetch(`${API_URL}/api/orders`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ productId }),
-        });
-        const data = await res.json();
-        const instance = res.headers.get("X-Instance-ID") || "N/A";
-        if (res.status === 429) {
-            setOrderStatus(`429 RATE LIMITED: ${data.error}`);
-        } else if (!res.ok) {
-            setOrderStatus(`Error (${res.status}): ${data.error}`);
-        } else {
-            setOrderStatus(`Order #${data.order.id} confirmed | Container: ${instance}`);
+        try {
+            const res = await fetch(`${API_URL}/api/orders`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ productId }),
+            });
+            const data = await res.json().catch(() => ({}));
+            const instance = res.headers.get("X-Instance-ID") || "N/A";
+            if (res.status === 429) {
+                setOrderStatus(`429 RATE LIMITED: ${data.error}`);
+            } else if (!res.ok) {
+                setOrderStatus(`Error (${res.status}): ${data.error || res.statusText}`);
+            } else {
+                setOrderStatus(`Order #${data.order.id} confirmed | Container: ${instance}`);
+            }
+        } catch (err) {
+            setOrderStatus(`Failed to reach order API: ${err.message}`);
         }
     };
 
     const handleLogout = async () => {
-        await fetch(`${API_URL}/api/auth/logout`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            credentials: "include",
-        });
-        localStorage.removeItem("token");
-        setToken("");
-        setOrderStatus("Logged out successfully.");
+        try {
+            const res = await fetch(`${API_URL}/api/auth/logout`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+                credentials: "include",
+            });
+            if (!res.ok && res.status !== 401) {
+                const data = await res.json().catch(() => ({}));
+                setOrderStatus(`Logout failed (${res.status}): ${data.error || res.statusText}`);
+                return;
+            }
+            localStorage.removeItem("token");
+            setToken("");
+            setOrderStatus(
+                res.status === 401
+                    ? "Session already expired. Logged out locally."
+                    : "Logged out successfully."
+            );
+        } catch (err) {
+            setOrderStatus(`Logout failed (backend unreachable): ${err.message}`);
+        }
     };
 
     return (
