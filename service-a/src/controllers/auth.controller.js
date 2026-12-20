@@ -85,11 +85,10 @@ export const googleCallback = async (req, res) => {
         });
 
         // 2g. Access token JSON mein return karo (UI mein testing ke liye easy)
-        return res.json({
-            message: "Google login successful!",
-            user: { id: user.id, name: user.name, email: user.email },
-            accessToken,
-        });
+        // Frontend UI pe redirect karo token ke saath
+        const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+
+        return res.redirect(`${frontendUrl}?token=${accessToken}`);
     } catch (err) {
         console.error("OAuth callback error:", err);
         return res.status(500).json({ error: "Google login failed" });
