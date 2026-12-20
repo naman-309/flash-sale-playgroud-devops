@@ -110,6 +110,7 @@ export const refreshAccessToken = async (req, res) => {
         }
 
         const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+        if (!user) return res.status(401).json({ error: "User not found" });
         const { accessToken } = createTokens(user);
 
         return res.json({ accessToken });
@@ -120,7 +121,19 @@ export const refreshAccessToken = async (req, res) => {
 
 // Step 4: Logout -> Redis se session DELETE + cookie clear
 export const logout = async (req, res) => {
-    await redis.del(`session:${req.user.userId}`);
-    res.clearCookie("refreshToken");
-    return res.json({ message: "Logged out! Redis session deleted." });
+    try {
+        if (!req.user?.userId) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+        await redis.del(`session:${req.user.userId}`);
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: false,
+        });
+        return res.json({ message: "Logged out! Redis session deleted." });
+    } catch (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ error: "Logout failed" });
+    }
 };
