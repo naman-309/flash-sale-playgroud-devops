@@ -8,8 +8,13 @@ import orderRoutes from "./routes/order.routes.js"
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(morgan("dev"));
+app.use(
+    cors({
+        origin: "http://localhost:3000",
+        credentials: true,
+        exposedHeaders: ["X-Cache", "X-Instance-ID"],
+    })
+); app.use(morgan("dev"));
 app.use(express.json());
 
 app.use((req, res, next) => {

@@ -11,7 +11,14 @@ import authRoutes from "./routes/auth.routes.js"
 const app = express();
 // Global middlewares
 app.use(helmet());
-app.use(cors());
+
+app.use(
+    cors({
+        origin: "http://localhost:3000",
+        credentials: true,
+        exposedHeaders: ["X-Cache", "X-Instance-ID"],
+    })
+);
 app.use(morgan("dev"));
 app.use(express.json());
 

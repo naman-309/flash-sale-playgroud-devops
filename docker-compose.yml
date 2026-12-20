@@ -77,6 +77,14 @@ services:
       - service-a
       - service-b
 
+  ui:
+    build: ./ui
+    container_name: flashsale-ui
+    ports:
+      - "3000:3000"
+    depends_on:
+      - nginx
+
 volumes:
   product_db_data:
   order_db_data:
